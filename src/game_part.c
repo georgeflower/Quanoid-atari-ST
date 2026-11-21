@@ -1423,6 +1423,11 @@ static void animate_menu(u8 *buf)
 
 #ifdef TEST
 static u32 spin_max, spin_sum, spin_n, spin_min = 0xffffffffUL;
+/* Per-frame phase timing, in HZ200 ticks (5 ms each). Not cycle-accurate
+   for a single frame - a phase usually finishes well inside one tick - but
+   summed over 1000 real frames it gives a fair average, the same way
+   SLACK above does. Logged every 1000 frames alongside DIRTY/SLACK. */
+static u32 phase_ball, phase_logic, phase_restore, phase_draw;
 #endif
 static const u8 cap_frame[128] = {
     0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1
@@ -2165,6 +2170,9 @@ int main(void)
                 boss_update();
                 goto play_hud;
             }
+#ifdef TEST
+            { u32 ph_t0 = HZ200;
+#endif
 #ifdef ENEMYDEBUG
             {   /* debug: no ball, so nothing kills enemies or ends the level */
                 int k;
@@ -2227,6 +2235,9 @@ int main(void)
                     reset_ball();
                 }
             }
+#ifdef TEST
+            phase_ball += HZ200 - ph_t0; }
+#endif
             if (boss_dead_timer) goto play_hud;
             /* the countdown to the exit starts when only a few bricks are left */
             if (!exit_offered && !exit_open && !boss_active && bricks_left > 0 && bricks_left <= 3) {
@@ -2292,6 +2303,9 @@ int main(void)
             }
             if (level_frames == 130) save_shot(scr[1 - back], "turret cap");
 #endif
+#ifdef TEST
+            { u32 ph_t0 = HZ200;
+#endif
             enemies_update();
             if (enemy_hit_paddle) {
                 enemy_hit_paddle = 0;
@@ -2305,6 +2319,9 @@ int main(void)
             if (fireball_timer) fireball_timer--;
             caps_update(caps, &paddle_x, &paddle_w);
             update_bullets();
+#ifdef TEST
+            phase_logic += HZ200 - ph_t0; }
+#endif
 play_hud:
             draw_boss_hud();
             draw_exit_hud();
@@ -2395,11 +2412,18 @@ play_hud:
 #ifndef NOSTARS
         if (state == ST_PLAY && !boss_active) stars_update();
 #endif
+#ifdef TEST
+        { u32 ph_t0 = HZ200;
+#endif
         for (i = 0; i < ndirty[back]; i++) {
             Rect *r = &dirty[back][i];
             restore_rect(buf, r->x, r->y, r->w, r->h);
         }
         ndirty[back] = 0;
+#ifdef TEST
+        phase_restore += HZ200 - ph_t0; }
+        { u32 ph_t0 = HZ200;
+#endif
         animate_menu(buf);
         if (state == ST_PLAY || state == ST_OVER) {
             for (i = 0; i < MAX_CAPS; i++) {
@@ -2474,6 +2498,9 @@ play_hud:
 #endif
                 }
         }
+#ifdef TEST
+        phase_draw += HZ200 - ph_t0; }
+#endif
 
         /* ---- flip on VBL ---- */
 flip:
@@ -2492,6 +2519,12 @@ flip:
                 if (spin_n == 1000) {
                     log_kv("SLACK avg=", spin_sum / 1000); log_kv("min=", spin_min); log_kv("max=", spin_max); log_str("\n");
                     spin_sum = 0; spin_n = 0; spin_min = 0xffffffffUL;
+                    /* phase_* are summed HZ200 ticks (5 ms) over this same
+                       1000-frame window - see the per-frame phase timing
+                       comment near the declarations. */
+                    log_kv("PHASE ball=", phase_ball); log_kv("logic=", phase_logic);
+                    log_kv("restore=", phase_restore); log_kv("draw=", phase_draw); log_str("\n");
+                    phase_ball = phase_logic = phase_restore = phase_draw = 0;
                 }
             }
 #else
