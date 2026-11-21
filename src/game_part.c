@@ -1678,14 +1678,22 @@ static void run_microbench(void)
 
     MB_TIME(blit(buf, 100, 80, &spr_ball), "blit ball 4x4 (old)", 16);
     MB_TIME(blit_ps(buf, 100, 80, &ps_ball), "blit ball 4x4 (preshift)", 16);
-    MB_TIME(blit(buf, 100, 80, &spr_enemy[0][0][0]), "blit enemy 8x8 (old)", 64);
-    MB_TIME(blit_ps(buf, 100, 80, &ps_enemy[0][0][0]), "blit enemy 8x8 (preshift)", 64);
-    MB_TIME(blit(buf, 100, 80, &spr_cap[0]), "blit capsule 14x8 (old)", 112);
-    MB_TIME(blit_ps(buf, 100, 80, &ps_cap[0]), "blit capsule 14x8 (preshift)", 112);
+    MB_TIME(blit(buf, 100, 80, &spr_enemy[0][0][0]), "blit enemy 12x12 (old)", 144);
+    MB_TIME(blit(buf, 100, 80, &spr_cap[0]), "blit capsule 18x8 (old)", 144);
     MB_TIME(blit(buf, 100, 80, &spr_paddle), "blit paddle 28x6 (old)", 168);
     MB_TIME(blit_ps(buf, 101, 80, &ps_ball), "blit ball unaligned x=101", 16);
 
-    /* worst-case frame: 3 balls, 3 enemies, 2 capsules, paddle - old vs new */
+    /* Enemies have 5 shapes x 8 rotation frames x 3 damage tiers = 120
+       distinct 12x12 sprites, and capsules 9 types x 6 roll frames = 54
+       distinct 18x8 sprites - preshifting either table (16 x-alignments
+       each) would cost well over 100 KB of static RAM on a machine with
+       512 KB total, so only the ball (2 base sprites + 8 spin frames x2
+       for fire) is preshifted. This was measured, not assumed: see the
+       ps_enemy/ps_cap removal in the same commit as this comment. */
+
+    /* worst-case frame: 3 balls (preshifted), 3 enemies, 2 capsules,
+       paddle (none of the last three can affordably be preshifted - see
+       above) */
     MB_TIME(
         (blit(buf, 60, 80, &spr_ball), blit(buf, 90, 60, &spr_ball), blit(buf, 130, 100, &spr_ball),
          blit(buf, 40, 40, &spr_enemy[0][0][0]), blit(buf, 150, 50, &spr_enemy[1][0][0]), blit(buf, 180, 70, &spr_enemy[2][1][1]),
@@ -1694,10 +1702,10 @@ static void run_microbench(void)
         "WORST FRAME - all old", 0);
     MB_TIME(
         (blit_ps(buf, 60, 80, &ps_ball), blit_ps(buf, 90, 60, &ps_ball), blit_ps(buf, 130, 100, &ps_ball),
-         blit_ps(buf, 40, 40, &ps_enemy[0][0][0]), blit_ps(buf, 150, 50, &ps_enemy[1][0][0]), blit_ps(buf, 180, 70, &ps_enemy[2][1][1]),
-         blit_ps(buf, 70, 30, &ps_cap[0]), blit_ps(buf, 160, 90, &ps_cap[3]),
+         blit(buf, 40, 40, &spr_enemy[0][0][0]), blit(buf, 150, 50, &spr_enemy[1][0][0]), blit(buf, 180, 70, &spr_enemy[2][1][1]),
+         blit(buf, 70, 30, &spr_cap[0]), blit(buf, 160, 90, &spr_cap[3]),
          blit(buf, 100, 184, &spr_paddle)),
-        "WORST FRAME - new (paddle old)", 0);
+        "WORST FRAME - balls preshifted", 0);
     MB_TIME(restore_rect(buf, 100, 80, 4, 4), "restore 4x4 (old)", 16);
     MB_TIME(restore_rect(buf, 100, 80, 8, 8), "restore 8x8 (old)", 64);
     MB_TIME(restore_rect(buf, 100, 80, 28, 6), "restore paddle (old)", 168);

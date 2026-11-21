@@ -227,8 +227,14 @@ static void build_enemy_sprites(void)
  * blitfast.S / MICRO.LOG for the reasoning and the measured numbers. */
 typedef struct { const u16 *data; u8 h; } PreShift;
 
-/* ball(2x1280w)+enemy(30 variants x1280w)+capsule(9 types x1280w) = 51200
-   words exactly; a margin is kept in case a future sprite is added here. */
+/* ball + fireball + spin frames only: 2x640 + 2x(8x640) = 11520 words.
+   Enemies (5 shapes x 8 rotation frames x 3 damage tiers = 120 distinct
+   12x12 sprites) and capsules (9 types x 6 roll frames = 54 distinct 18x8
+   sprites) were measured and found not worth preshifting - either table
+   would cost well over 100 KB of static RAM on a 512 KB machine for a
+   routine that isn't the per-frame bottleneck (see the MICROBENCH worst-
+   frame comparison in run_microbench). A small margin is kept here in
+   case a future ball-sized sprite is added. */
 static u16 pre_pool[12000];
 static int pre_used;
 
@@ -258,7 +264,7 @@ static void build_preshift(PreShift *ps, const Sprite *src)
     }
 }
 
-static PreShift ps_ballf[BALL_FR], ps_firef[BALL_FR], ps_ball, ps_fireball, ps_enemy[5][2][3] __attribute__((unused)), ps_cap[PU_COUNT] __attribute__((unused));
+static PreShift ps_ballf[BALL_FR], ps_firef[BALL_FR], ps_ball, ps_fireball;
 
 static void build_all_preshift(void)
 {
