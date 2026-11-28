@@ -100,9 +100,16 @@ automatically by `make`.
 
 ## Running
 
-To build a 720 KB floppy image named for a PR, install `mtools` and run, for
-example, `make releases/qnoid003.st`. This updates both the root executable
-and `AUTO/QUANOID.PRG`, which runs automatically when the floppy boots.
+Install `mtools` and run `make` (or `make all`) to build a 720 KB bootable
+floppy image at `releases/QNOID.st`. `make` builds nothing else by default.
+The image carries `QUANOID.PRG` both at the root (for double-click boot) and
+under `AUTO/` (so it runs automatically when the floppy boots).
+
+Any extra files to ship on the disk - besides the PRG - go in a
+`releases/extra/` staging folder (absent by default): files named
+`CONTROLS*`/`README*` land loose in the image root next to the PRG, and
+everything else lands under `DATA/` on the image, with its sub-path under
+`releases/extra/` preserved. See `tools/make_disk.sh` for details.
 
 Copy `build/QUANOID.PRG` to a TOS-bootable disk image or hard drive folder and
 launch it, or run it under [Hatari](https://hatari.tuxfamily.org/) with a

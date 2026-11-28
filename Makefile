@@ -6,7 +6,7 @@ CFLAGS  = -m68000 -mstrict-align -fno-store-merging -O2 -fno-ivopts -fomit-frame
 LIBGCC  = $(shell $(CC) -m68000 -print-libgcc-file-name)
 OBJS    = build/crt0.o build/sys.o build/math.o build/gfx.o build/ikbd.o build/blitfast.o build/gfx2.o build/gfx3.o
 
-all: build/QUANOID.PRG build/QUANTEST.PRG
+all: releases/QNOID.st
 
 src/main.c: src/main_head.c src/game_part.c src/boss_part.c src/enemy_part.c tools/assemble.py
 	python3 tools/assemble.py $@
@@ -32,10 +32,9 @@ build/QUANOID.PRG: build/main.elf
 	sh tools/checkalign.sh $<
 	python3 tools/elf2prg.py $< $@
 
-releases/qnoid%.st: build/QUANOID.PRG releases/QUANOID-v2.8.ST
-	cp releases/QUANOID-v2.8.ST $@
-	mcopy -o -i $@ $< ::QUANOID.PRG
-	mcopy -o -i $@ $< ::AUTO/QUANOID.PRG
+releases/QNOID.st: build/QUANOID.PRG tools/make_disk.sh
+	sh tools/make_disk.sh build/QUANOID.PRG $@
+
 build/QUANTEST.PRG: build/main_test.elf
 	sh tools/checkalign.sh $<
 	python3 tools/elf2prg.py $< $@
